@@ -47,7 +47,7 @@
           "label": "hi"
         }
       ],
-      "name": "a device's message to a friend goes to the friend",
+      "name": "forward device message to friend",
       "outcome": "sends"
     },
     {
@@ -61,7 +61,7 @@
           "label": "hi"
         }
       ],
-      "name": "a device's message to a group goes to the group",
+      "name": "forward device message to group",
       "outcome": "sends"
     },
     {
@@ -75,7 +75,7 @@
           "label": "hi"
         }
       ],
-      "name": "a device's message to a conference goes to the conference",
+      "name": "forward device message to conference",
       "outcome": "sends"
     },
     {
@@ -90,7 +90,7 @@
           "label": "hi"
         }
       ],
-      "name": "a device's message to a group the home is out of for now waits, and goes once the home is back",
+      "name": "queue device group message while home is offline and send on rejoin",
       "outcome": "sends"
     },
     {
@@ -105,7 +105,7 @@
           "label": "hi"
         }
       ],
-      "name": "a device's message to a group the home's Tox lost waits, and goes once the home is in it again",
+      "name": "queue device group message after Tox loses group and send on rejoin",
       "outcome": "sends"
     },
     {
@@ -119,7 +119,7 @@
           "label": "hi"
         }
       ],
-      "name": "a device's message to a chat the account doesn't have is dropped",
+      "name": "drop device message for unknown chat",
       "outcome": "dropped"
     },
     {
@@ -139,7 +139,7 @@
           "label": "cat"
         }
       ],
-      "name": "a device's file to a friend is fetched, to send it",
+      "name": "fetch device file before sending to friend",
       "outcome": "fetches"
     },
     {
@@ -160,7 +160,7 @@
           "label": "cat"
         }
       ],
-      "name": "a device's file to a group is fetched by a home that shares group files, and refused by others",
+      "name": "fetch device group file when sharing is enabled or refuse otherwise",
       "outcome": { "with_group_files": "fetches", "without": "refused" }
     },
     {
@@ -182,7 +182,7 @@
           "label": "cat"
         }
       ],
-      "name": "a device's file to a group the home is out of for now waits for a home that shares group files, and is refused by others",
+      "name": "queue device group file while offline if sharing is enabled or refuse otherwise",
       "outcome": { "with_group_files": "fetches", "without": "refused" }
     },
     {
@@ -204,7 +204,7 @@
           "label": "cat"
         }
       ],
-      "name": "a device's file to a group the home's Tox lost waits for a home that shares group files, and is refused by others",
+      "name": "queue device group file after Tox loss if sharing is enabled or refuse otherwise",
       "outcome": { "with_group_files": "fetches", "without": "refused" }
     },
     {
@@ -225,7 +225,7 @@
           "label": "cat"
         }
       ],
-      "name": "a device's file to a conference is refused: conferences take no files",
+      "name": "refuse device file for conference",
       "outcome": "refused"
     },
     {
@@ -243,7 +243,7 @@
           "label": "read"
         }
       ],
-      "name": "a device's read marker is kept in the account",
+      "name": "record device read marker in account",
       "outcome": "kept"
     },
     {
@@ -267,7 +267,7 @@
           "label": "merge"
         }
       ],
-      "name": "a device's merge of two chats is kept in the account",
+      "name": "record device chat merge in account",
       "outcome": "kept"
     },
     {
@@ -287,7 +287,7 @@
           "label": "relay"
         }
       ],
-      "name": "a device's relay bot is kept in the account",
+      "name": "record device relay bot in account",
       "outcome": "kept"
     },
     {
@@ -304,7 +304,7 @@
           "label": "mute"
         }
       ],
-      "name": "a device's setting is kept in the account",
+      "name": "record device setting in account",
       "outcome": "kept"
     },
     {
@@ -316,7 +316,7 @@
           "label": "unmute"
         }
       ],
-      "name": "a device's cleared setting is kept in the account",
+      "name": "record cleared device setting in account",
       "outcome": "kept"
     },
     {
@@ -334,7 +334,7 @@
           "label": "befriend"
         }
       ],
-      "name": "a device's new friend is kept in the account",
+      "name": "record device friend addition in account",
       "outcome": "kept"
     },
     {
@@ -346,7 +346,7 @@
           "label": "unfriend"
         }
       ],
-      "name": "a device's removed friend is kept in the account",
+      "name": "record device friend removal in account",
       "outcome": "kept"
     },
     {
@@ -360,7 +360,7 @@
           "label": "name"
         }
       ],
-      "name": "a device's wish for the account's name is kept in the account",
+      "name": "record account name wish from device",
       "outcome": "kept"
     },
     {
@@ -372,7 +372,7 @@
           "label": "named"
         }
       ],
-      "name": "a device's device name is kept in the account",
+      "name": "record device name in account",
       "outcome": "kept"
     },
     {
@@ -388,7 +388,7 @@
           "label": "gone"
         }
       ],
-      "name": "a device's removed device is kept in the account",
+      "name": "record device removal in account",
       "outcome": "kept"
     },
     {
@@ -402,7 +402,7 @@
           "label": "found"
         }
       ],
-      "name": "a device's new chat is kept in the account",
+      "name": "record new chat request from device",
       "outcome": "kept"
     },
     {
@@ -419,7 +419,7 @@
           "label": "join"
         }
       ],
-      "name": "a device's chat to join is kept in the account",
+      "name": "record join chat request from device",
       "outcome": "kept"
     },
     {
@@ -438,7 +438,7 @@
           "label": "invite"
         }
       ],
-      "name": "a device's invite to a chat is kept in the account",
+      "name": "record chat invite request from device",
       "outcome": "kept"
     },
     {
@@ -457,18 +457,19 @@
           "label": "info"
         }
       ],
-      "name": "a device's own description is kept in the account",
+      "name": "record device info in account",
       "outcome": "kept"
     },
     {
       "events": [
         {
-          "bytes": "920396c4206fcb85e59b8be9d9e8851d580aaa9237821cddedab6214ee43b0a08ccafbaadfc4200d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d900000925394c4200d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0dbb68747470733a2f2f707573682e6578616d706c652f75702f616263c4410411111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111c41022222222222222222222222222222222",
+          "bytes": "920396c4206fcb85e59b8be9d9e8851d580aaa9237821cddedab6214ee43b0a08ccafbaadfc4200d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d900000925395c4200d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0dbb68747470733a2f2f707573682e6578616d706c652f75702f616263c4410411111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111c41022222222222222222222222222222222c2",
           "content": {
             "push_endpoint": {
               "auth": "22222222222222222222222222222222",
               "device": "%device",
               "key": "0411111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111",
+              "preview": false,
               "url": "https://push.example/up/abc"
             }
           },
@@ -476,7 +477,7 @@
           "label": "push"
         }
       ],
-      "name": "a device's own push endpoint is kept in the account",
+      "name": "record device push endpoint in account",
       "outcome": "kept"
     }
   ],

@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 
-# Copies the sync conformance cases from an rs-toxcore-c checkout, by default
+# Copies the sync conformance cases from an hs-toxsync checkout, by default
 # the one next to js-toxcore-c, into test/sync/conformance.
 
 set -euo pipefail
 
 ROOT="$(dirname "$0")/.."
-SOURCE="${1:-$ROOT/../rs-toxcore-c}"
+SOURCE="${1:-$ROOT/../hs-toxsync}"
 
 rm -f "$ROOT"/test/sync/conformance/*.json
-cp "$SOURCE"/sync/conformance/{*.json,README.md} "$ROOT"/test/sync/conformance/
+cp "$SOURCE"/test/conformance/{*.json,README.md} "$ROOT"/test/sync/conformance/

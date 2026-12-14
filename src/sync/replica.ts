@@ -5,9 +5,18 @@ import { Facts } from "./fact.ts";
 import { accountGraph, compare, idOf } from "./ids.ts";
 import type { EventId, GraphId, PublicKey } from "./ids.ts";
 import { DecodeError } from "./msgpack.ts";
-import { syncsAccounts } from "./protocol.ts";
-import type { SessionMessage } from "./protocol.ts";
-import { answerRead, headsAnswer, MAX_HISTORY, reading, summaryOf, want } from "./session.ts";
+import { headsDigest, syncsAccounts } from "./protocol.ts";
+import type { HeadsDigest, ReadMark, SessionMessage } from "./protocol.ts";
+import {
+  answerRead,
+  headsAnswer,
+  MAX_HISTORY,
+  mergeRead,
+  readBatches,
+  reading,
+  summaryOf,
+  want,
+} from "./session.ts";
 import { distinctSorted } from "./store.ts";
 import type { EventStore } from "./store.ts";
 
@@ -52,7 +61,39 @@ export class Replica {
   /** Parent event IDs requested during this session. */
   readonly #wanted = new Set<EventId>();
 
+  /** Graph digests from the `summary` we sent in this session. */
+  readonly #sent = new Map<GraphId, HeadsDigest>();
+
+  /** Graphs with a different digest in the home's `summary` (`null` before one arrives). */
+  #behindGraphs: Set<GraphId> | null = null;
+
+  /** Heads reported by the home that we don't have yet. */
+  readonly #behindHeads = new Set<EventId>();
+
   readonly live = new Facts();
+
+  /** Monotonic read-up-to marks per graph, preserved across reconnects. */
+  readonly readMarks = new Map<GraphId, readonly [number, EventId]>();
+
+  /** Advance the read mark for `mark.graph` and send it live if in a session. */
+  markRead(mark: ReadMark): SessionMessage[] {
+    const advanced = mergeRead([mark], this.readMarks);
+    return this.inSession && advanced.length > 0 ? readBatches(advanced) : [];
+  }
+
+  /**
+   * True once we have caught up with the home's `summary` and have no pending
+   * requests. False outside a session or before the first `summary`.
+   */
+  get caughtUp(): boolean {
+    return (
+      this.inSession &&
+      this.#asking.size === 0 &&
+      this.#behindGraphs !== null &&
+      this.#behindGraphs.size === 0 &&
+      this.#behindHeads.size === 0
+    );
+  }
 
   constructor(device: PublicKey, home: PublicKey, index: Index, kept: EventStore | null = null) {
     this.device = device;
@@ -77,6 +118,9 @@ export class Replica {
     this.#asking.clear();
     this.#below.clear();
     this.#wanted.clear();
+    this.#sent.clear();
+    this.#behindGraphs = null;
+    this.#behindHeads.clear();
   }
 
   /**
@@ -102,8 +146,16 @@ export class Replica {
       // Ask again about old gaps, e.g. if we stopped in the middle of catching
       // up. If we already have the home's heads, nothing else in the session
       // would make us ask.
+      const heads = this.index.allHeads();
+      for (const [g, hs] of heads) this.#sent.set(g, headsDigest(hs));
+      const reads = readBatches(
+        [...this.readMarks.entries()]
+          .sort(([a], [b]) => compare(a, b))
+          .map(([graph, [rank, event]]) => ({ graph, rank, event }))
+      );
       return [
-        summaryOf(this.index.allHeads()),
+        summaryOf(heads),
+        ...reads,
         ...this.index.graphs.flatMap((g) => this.#forGraph(g, false)),
       ];
     }
@@ -115,6 +167,27 @@ export class Replica {
         if (message.all) this.live.clear();
         this.live.update(message.facts);
         return [];
+      case "read":
+        mergeRead(message.marks, this.readMarks);
+        return [];
+      case "summary": {
+        const differing = new Set<GraphId>();
+        for (const [g, d] of message.graphs) {
+          if (this.#sent.get(g) !== d) differing.add(g);
+        }
+        this.#behindGraphs = differing;
+        this.#behindHeads.clear();
+        return headsAnswer(this.index.allHeads(), (i) => this.index.member(i), message);
+      }
+      case "heads": {
+        this.#behindGraphs?.delete(message.graph);
+        if (this.#behindGraphs !== null) {
+          for (const h of message.heads) {
+            if (!this.index.member(h)) this.#behindHeads.add(h);
+          }
+        }
+        return headsAnswer(this.index.allHeads(), (i) => this.index.member(i), message);
+      }
       default: {
         const read = reading(message);
         if (read === null)
@@ -186,8 +259,13 @@ export class Replica {
     }
     const ended = new Set(events.map(idOf));
     for (const [g, end] of this.#asking) if (ended.has(end)) this.#asking.delete(g);
+    for (const h of this.#behindHeads) if (this.index.member(h)) this.#behindHeads.delete(h);
     // Each graph once. The graph of the newest event goes first.
-    return [...new Set(came.reverse())].flatMap((g) => this.#forGraph(g, grew.has(g)));
+    // Send heads to confirm received events so the home won't push them.
+    return [...new Set(came.reverse())].flatMap((g) => [
+      { type: "heads", graph: g, heads: this.index.headsOf(g) } as SessionMessage,
+      ...this.#forGraph(g, grew.has(g)),
+    ]);
   }
 
   /**
@@ -202,7 +280,13 @@ export class Replica {
     if (this.#asking.has(g)) return [];
     const ids = this.#gap(g);
     if (ids.length === 0) {
-      if (grown && g !== this.account && !this.#paged.has(g)) {
+      if (
+        grown &&
+        g !== this.account &&
+        !this.#sent.has(g) &&
+        this.index.frontier(g).length > 0 &&
+        !this.#paged.has(g)
+      ) {
         this.#paged.add(g);
         return this.#history(g, this.index.headsOf(g), HISTORY_PAGE);
       }
@@ -214,7 +298,25 @@ export class Replica {
     const parents = distinctSorted(
       byId.flatMap((i) => this.index.lacking(i)).filter((p) => !this.#wanted.has(p))
     );
-    if (parents.length === 0) return this.#history(g, fresh, MAX_HISTORY);
+    if (parents.length === 0) {
+      const newRanks = fresh
+        .map((i) => this.index.rankOf(i))
+        .filter((r): r is number => r !== undefined);
+      let limit = MAX_HISTORY;
+      if (newRanks.length > 0) {
+        const minNew = Math.min(...newRanks);
+        const maxNew = Math.max(...newRanks);
+        const belowRanks = this.index
+          .headsOf(g)
+          .map((h) => this.index.rankOf(h))
+          .filter((r): r is number => r !== undefined && r < minNew);
+        if (belowRanks.length > 0) {
+          const maxBelow = Math.max(...belowRanks);
+          if (maxNew > maxBelow + 1) limit = Math.min(MAX_HISTORY, maxNew - maxBelow - 1);
+        }
+      }
+      return this.#history(g, fresh, limit);
+    }
     for (const p of parents) this.#wanted.add(p);
     return this.#asked(g, byId, want(parents));
   }

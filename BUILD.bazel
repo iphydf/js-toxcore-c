@@ -1,3 +1,48 @@
+load("@rules_cc//cc:defs.bzl", "cc_binary")
 load("//tools/project:build_defs.bzl", "project")
+load("//tools/project:conformance.bzl", "sync_conformance_test")
 
 project(license = "gpl3-https")
+
+sync_conformance_test(local_dir = "test/sync/conformance")
+
+filegroup(
+    name = "ts_srcs",
+    srcs = glob(["src/**/*.ts"]) + [
+        "package.json",
+        "tsconfig.json",
+    ],
+    visibility = ["//js-toxcore-c:__subpackages__"],
+)
+
+filegroup(
+    name = "native_srcs",
+    srcs = glob([
+        "native/*.cc",
+        "native/*.h",
+    ]) + [
+        "package.json",
+    ],
+    visibility = ["//js-toxcore-c:__subpackages__"],
+)
+
+cc_binary(
+    name = "toxcore_node",
+    srcs = glob([
+        "native/*.cc",
+        "native/*.h",
+    ]),
+    copts = [
+        "-std=c++20",
+        "-DNAPI_VERSION=8",
+        "-fexceptions",
+        "-Wno-unused",
+    ],
+    linkshared = True,
+    target_compatible_with = ["@platforms//os:linux"],
+    visibility = ["//js-toxcore-c:__subpackages__"],
+    deps = [
+        "//c-toxcore",
+        "@jstox_node_modules//:napi_headers",
+    ],
+)

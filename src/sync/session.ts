@@ -1,6 +1,8 @@
+import type { Fact } from "./fact.ts";
 import type { EventId, GraphId } from "./ids.ts";
-import { headsDigest } from "./protocol.ts";
-import type { HeadsDigest, SessionMessage } from "./protocol.ts";
+import { encodeMessage, headsDigest } from "./protocol.ts";
+import type { HeadsDigest, ReadMark, SessionMessage } from "./protocol.ts";
+import { compare } from "./ids.ts";
 import { walk } from "./store.ts";
 import type { EventStore } from "./store.ts";
 
@@ -84,6 +86,72 @@ export function batches(events: readonly Uint8Array[]): SessionMessage[] {
   }
   if (batch.length > 0) out.push({ type: "events", events: batch });
   return out;
+}
+
+/**
+ * Split live facts into messages of at most `MAX_EVENTS_BYTES`. When `all` is
+ * true, the first message carries `all: true` (even if empty) and any
+ * subsequent chunks carry `all: false`.
+ */
+export function factBatches(facts: readonly Fact[], all: boolean): SessionMessage[] {
+  if (facts.length === 0) return all ? [{ type: "facts", facts: [], all: true }] : [];
+  const out: SessionMessage[] = [];
+  let batch: Fact[] = [];
+  let size = 0;
+  let isAll = all;
+  for (const fact of facts) {
+    const len = encodeMessage({ type: "facts", facts: [fact], all: false }).length;
+    if (size + len > MAX_EVENTS_BYTES && batch.length > 0) {
+      out.push({ type: "facts", facts: batch, all: isAll });
+      batch = [];
+      size = 0;
+      isAll = false;
+    }
+    batch.push(fact);
+    size += len;
+  }
+  if (batch.length > 0) out.push({ type: "facts", facts: batch, all: isAll });
+  return out;
+}
+
+/** Split read marks into `read` messages of at most `MAX_EVENTS_BYTES`. */
+export function readBatches(marks: readonly ReadMark[]): SessionMessage[] {
+  if (marks.length === 0) return [];
+  const out: SessionMessage[] = [];
+  let batch: ReadMark[] = [];
+  let size = 0;
+  for (const mark of marks) {
+    const len = encodeMessage({ type: "read", marks: [mark] }).length;
+    if (size + len > MAX_EVENTS_BYTES && batch.length > 0) {
+      out.push({ type: "read", marks: batch });
+      batch = [];
+      size = 0;
+    }
+    batch.push(mark);
+    size += len;
+  }
+  if (batch.length > 0) out.push({ type: "read", marks: batch });
+  return out;
+}
+
+/** Merge incoming read marks monotonically by `max (rank, event)` per graph. */
+export function mergeRead(
+  incoming: readonly ReadMark[],
+  current: Map<GraphId, readonly [number, EventId]>
+): ReadMark[] {
+  const advanced: ReadMark[] = [];
+  for (const mark of incoming) {
+    const cur = current.get(mark.graph);
+    const newer =
+      cur === undefined ||
+      mark.rank > cur[0] ||
+      (mark.rank === cur[0] && compare(mark.event, cur[1]) > 0);
+    if (newer) {
+      current.set(mark.graph, [mark.rank, mark.event]);
+      advanced.push(mark);
+    }
+  }
+  return advanced;
 }
 
 /**

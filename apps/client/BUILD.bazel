@@ -1,0 +1,38 @@
+load("//third_party/nitroui:defs.bzl", "nitroui_android_apk", "nitroui_linux_app")
+load("//tools/app:defs.bzl", "app")
+
+nitroui_android_apk(
+    name = "apk",
+    out = "jstox.apk",
+    # com.tencent:mmkv-shared AAR only ships arm64-v8a and x86_64.
+    abis = ["arm64-v8a"],
+    addons = ["js-toxcore-c--toxcore"],
+    min_sdk = 29,
+    native_srcs = ["//js-toxcore-c:native_srcs"],
+    node_modules_repo = "@jstox_node_modules",
+    package = "chat.tox.jstox",
+    root_pkg = "js-toxcore-c",
+    root_srcs = ["//js-toxcore-c:ts_srcs"],
+    target_sdk = 36,
+    version_code = 1,
+    version_name = "0.1.0",
+    deps = ["//c-toxcore"],
+)
+
+nitroui_linux_app(
+    name = "linux",
+    binary_name = "js-tox",
+    node_addons = {
+        "//js-toxcore-c:toxcore_node": "build/Release/toxcore.node",
+    },
+    node_modules_repo = "@jstox_node_modules",
+    root_pkg = "js-toxcore-c",
+    root_srcs = ["//js-toxcore-c:ts_srcs"],
+)
+
+app(
+    name = "app",
+    android = ":apk",
+    app_name = "js-tox",
+    linux = ":linux",
+)

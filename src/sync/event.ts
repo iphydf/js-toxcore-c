@@ -222,6 +222,7 @@ export type Content =
       readonly url: string;
       readonly key: Uint8Array;
       readonly auth: Uint8Array;
+      readonly preview: boolean;
     }
   /**
    * Metadata describing `device`: client `app`, `host` (device name on mobile
@@ -425,7 +426,13 @@ function payload(c: Content): Uint8Array {
     case "chatJoined":
       return fields(key(c.intent), MsgPack.optOf(c.chat, encodeChat));
     case "pushEndpoint":
-      return fields(key(c.device), MsgPack.str(c.url), MsgPack.bin(c.key), MsgPack.bin(c.auth));
+      return fields(
+        key(c.device),
+        MsgPack.str(c.url),
+        MsgPack.bin(c.key),
+        MsgPack.bin(c.auth),
+        MsgPack.bool(c.preview)
+      );
     case "deviceInfo":
       return fields(
         key(c.device),
@@ -668,6 +675,7 @@ function knownContent(f: Fields, tag: number): Content | undefined {
         url: g.field(aString),
         key: g.field((r) => r.bin()),
         auth: g.field((r) => r.bin()),
+        preview: g.laterFlag(),
       }));
     case "deviceInfo":
       return f.struct((g) => ({

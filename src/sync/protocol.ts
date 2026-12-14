@@ -23,6 +23,13 @@ export type CallAction =
   /** End an active call or decline a ringing call. */
   | { readonly type: "hangUp" };
 
+/** A monotonic read marker for a single graph, merged by `max (rank, event)`. */
+export interface ReadMark {
+  readonly graph: GraphId;
+  readonly rank: number;
+  readonly event: EventId;
+}
+
 /** Messages of a sync session. */
 export type SessionMessage =
   | { readonly type: "hello"; readonly version: number; readonly features: bigint }
@@ -43,7 +50,9 @@ export type SessionMessage =
   /** Live facts, which aren't stored. If `all` is set, this is all of them. */
   | { readonly type: "facts"; readonly facts: readonly Fact[]; readonly all: boolean }
   /** Device call action targeting the call with `friend`. */
-  | { readonly type: "call"; readonly friend: PublicKey; readonly action: CallAction };
+  | { readonly type: "call"; readonly friend: PublicKey; readonly action: CallAction }
+  /** Monotonic read-up-to marks, merged by `max (rank, event)` per graph. */
+  | { readonly type: "read"; readonly marks: readonly ReadMark[] };
 
 export const PROTOCOL_VERSION = 1;
 
@@ -106,6 +115,13 @@ export function encodeMessage(m: SessionMessage): Uint8Array {
           m.action.type === "connect"
             ? MsgPack.array(MsgPack.uint(0), MsgPack.bool(m.action.video))
             : MsgPack.uint(1)
+        )
+      );
+    case "read":
+      return tagged(
+        10,
+        MsgPack.array(
+          ...m.marks.map((r) => MsgPack.array(key(r.graph), MsgPack.uint(r.rank), key(r.event)))
         )
       );
   }
@@ -180,6 +196,21 @@ function knownMessage(f: Fields, tag: number): { message: SessionMessage | null 
           const action = g.field(readCallAction);
           return action === null ? null : { type: "call", friend, action };
         });
+      case 10:
+        return {
+          type: "read",
+          marks: f.field((r) =>
+            r.list((x) =>
+              x.tuple(
+                (g): ReadMark => ({
+                  graph: graphId(g.field((y) => y.key())),
+                  rank: g.field((y) => y.uint()),
+                  event: eventId(g.field((y) => y.key())),
+                })
+              )
+            )
+          ),
+        };
       default:
         return undefined;
     }

@@ -282,7 +282,7 @@ const CONTENT_FIELDS: Record<Exclude<Content["type"], "unknown">, string[]> = {
   joinChat: ["chatId", "password"],
   inviteToChat: ["chat", "friend"],
   chatJoined: ["intent", "chat"],
-  pushEndpoint: ["device", "url", "key", "auth"],
+  pushEndpoint: ["device", "url", "key", "auth", "preview"],
   deviceInfo: ["device", "app", "host", "os", "accounts"],
 };
 
@@ -437,6 +437,18 @@ function messageOf(v: Json): SessionMessage {
             : { type: "hangUp" },
       };
     }
+    case "read":
+      return {
+        type: "read",
+        marks: items(m).map((r) => {
+          const a = items(r);
+          return {
+            graph: text(a[0]) as GraphId,
+            rank: num(a[1]),
+            event: text(a[2]) as EventId,
+          };
+        }),
+      };
     default:
       throw new Error(`Not a message: ${JSON.stringify(v)}`);
   }
@@ -470,6 +482,10 @@ function messageJson(m: SessionMessage): Json {
           friend: m.friend,
           action: m.action.type === "connect" ? { connect: { video: m.action.video } } : "hang_up",
         },
+      };
+    case "read":
+      return {
+        read: m.marks.map((r) => [r.graph, r.rank, r.event]),
       };
   }
 }
@@ -547,6 +563,7 @@ function stateJson(s: AccountState): Json {
         url: p.url,
         key: hex(p.key),
         auth: hex(p.auth),
+        preview: p.preview,
       }))
     ),
     device_infos: sorted(
@@ -954,10 +971,11 @@ function converse(home: EventStore, replica: Replica, start: SessionMessage[]): 
 cases("session", (file) => {
   const base = Labels.of(file);
   const defaults = file["defaults"];
-  const results = new Set(["replies", "event", "push", "replica", "home"]);
+  const results = new Set(["replies", "event", "push", "replica", "home", "caught_up", "read"]);
+  const readMarksJson = (rep: Replica): Json =>
+    sorted([...rep.readMarks.entries()].map(([g, [rank, eid]]) => [g, rank, eid]));
   return [
     ...list(file, "answers")
-      .filter((c) => c["role"] !== "home")
       .map((c): Case => [
         named(c),
         (ch) => {
@@ -998,7 +1016,22 @@ cases("session", (file) => {
                 labels.resolve(step["replies"]),
                 repliesJson(replica.received(messageOf(labels.resolve(spec))))
               );
+              ch.check(`${what}: caught up`, step["caught_up"], replica.caughtUp);
+              if (step["read"] !== undefined) {
+                ch.check(`${what}: read`, labels.resolve(step["read"]), readMarksJson(replica));
+              }
               break;
+            case "mark_read": {
+              const a = items(labels.resolve(spec));
+              const pushed = replica.markRead({
+                graph: text(a[0]) as GraphId,
+                rank: num(a[1]),
+                event: text(a[2]) as EventId,
+              });
+              ch.check(`${what}: push`, labels.resolve(step["push"]), repliesJson(pushed));
+              ch.check(`${what}: read`, labels.resolve(step["read"]), readMarksJson(replica));
+              break;
+            }
             case "offline":
               replica.offline();
               break;
@@ -1041,6 +1074,7 @@ cases("session", (file) => {
                   countsJson(replica.kept!)
                 );
                 ch.check(`${what}: home`, labels.resolve(step["home"]), countsJson(home));
+                ch.check(`${what}: caught up`, step["caught_up"], replica.caughtUp);
               }
               break;
             }

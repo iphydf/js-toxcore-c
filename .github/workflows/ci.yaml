@@ -28,8 +28,8 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends libopus-dev libsodium-dev libvpx-dev
-          # This branch builds against the array-params branch of iphydf/c-toxcore.
-          git clone --depth=1 --recursive --branch array-params https://github.com/iphydf/c-toxcore /tmp/c-toxcore
+          # This branch builds against the api-0.3 branch of iphydf/c-toxcore.
+          git clone --depth=1 --recursive --branch api-0.3 https://github.com/iphydf/c-toxcore /tmp/c-toxcore
           cmake -S /tmp/c-toxcore -B /tmp/c-toxcore/_build -DBOOTSTRAP_DAEMON=OFF -DEXPERIMENTAL_API=ON
           cmake --build /tmp/c-toxcore/_build -j4
           sudo cmake --install /tmp/c-toxcore/_build
@@ -38,3 +38,11 @@ jobs:
       - run: npm run check
       - run: npm test
       - run: npm run build
+      # The client uses the binding built above.
+      - run: npm install --global bun@1.4.4
+      - name: Check and test the client
+        run: |
+          cd apps/client
+          bun install --frozen-lockfile
+          bun run check
+          bun run test

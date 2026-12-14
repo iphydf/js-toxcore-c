@@ -64,6 +64,7 @@ export interface PushEndpoint {
   readonly url: string;
   readonly key: Uint8Array;
   readonly auth: Uint8Array;
+  readonly preview: boolean;
 }
 
 /** Self-description of a device. */
@@ -223,7 +224,13 @@ export class AccountState {
         break;
       case "pushEndpoint":
         if (c.url === "") this.pushEndpoints.delete(c.device);
-        else this.pushEndpoints.set(c.device, { url: c.url, key: c.key, auth: c.auth });
+        else
+          this.pushEndpoints.set(c.device, {
+            url: c.url,
+            key: c.key,
+            auth: c.auth,
+            preview: c.preview,
+          });
         break;
       case "deviceInfo":
         this.deviceInfos.set(c.device, {
