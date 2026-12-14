@@ -54,8 +54,7 @@ export const ACCOUNT_SYNC = 1n;
 
 /**
  * Feature bit in the `hello` of a home. Such a home answers device events that
- * it can't carry out with `refused`. Older homes drop these events, along with
- * every later event from that device.
+ * it can't carry out with `refused`.
  */
 export const REFUSALS = 2n;
 
@@ -79,6 +78,7 @@ export function syncsAccounts(features: bigint): boolean {
 export function refuses(features: bigint): boolean {
   return (features & REFUSALS) !== 0n;
 }
+
 
 const key = (k: string): Uint8Array => MsgPack.bin(bytesOf(k));
 const ids = (list: readonly EventId[]): Uint8Array => MsgPack.array(...list.map(key));

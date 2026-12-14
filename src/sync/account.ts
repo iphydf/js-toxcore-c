@@ -59,6 +59,22 @@ export function isOpen(invite: Invite): boolean {
   }
 }
 
+/** A Web Push URL to wake a device, and the key and secret to encrypt for it. */
+export interface PushEndpoint {
+  readonly url: string;
+  readonly key: Uint8Array;
+  readonly auth: Uint8Array;
+}
+
+/** Self-description of a device. */
+export interface DeviceInfo {
+  /** The name of the client. */
+  readonly app: string;
+  /** The device name of a phone, or the host name of a computer. */
+  readonly host: string;
+  readonly os: string;
+}
+
 /** Setting entry for a specific scope. */
 export interface ScopedSetting {
   readonly scope: Scope;
@@ -88,6 +104,12 @@ export class AccountState {
 
   /** Map public keys to device names. */
   readonly devices = new Map<PublicKey, string>();
+
+  /** Push endpoints by device key. */
+  readonly pushEndpoints = new Map<PublicKey, PushEndpoint>();
+
+  /** Device descriptions by device key. */
+  readonly deviceInfos = new Map<PublicKey, DeviceInfo>();
 
   /** The chat the home founded or joined for each `newChat` and `joinChat` event. Null if Tox refused. */
   readonly chats = new Map<EventId, ChatId | null>();
@@ -194,6 +216,15 @@ export class AccountState {
         break;
       case "deviceGone":
         this.devices.delete(c.pk);
+        this.pushEndpoints.delete(c.pk);
+        this.deviceInfos.delete(c.pk);
+        break;
+      case "pushEndpoint":
+        if (c.url === "") this.pushEndpoints.delete(c.device);
+        else this.pushEndpoints.set(c.device, { url: c.url, key: c.key, auth: c.auth });
+        break;
+      case "deviceInfo":
+        this.deviceInfos.set(c.device, { app: c.app, host: c.host, os: c.os });
         break;
       case "chatJoined":
         this.chats.set(c.intent, c.chat);

@@ -124,7 +124,7 @@ export class EventStore {
   readonly #events = new Map<EventId, { event: Event; bytes: Uint8Array }>();
 
   readonly #graphs = new Map<GraphId, EventId[]>();
-  readonly #heads = new Map<GraphId, EventId[]>();
+  readonly #heads = new Map<GraphId, Set<EventId>>();
 
   /** The parents of the events in each graph. */
   readonly #referenced = new Map<GraphId, Set<EventId>>();
@@ -145,12 +145,25 @@ export class EventStore {
   insert(bytes: Uint8Array): EventId {
     if (bytes.length > MAX_EVENT) throw new DecodeError("Event too long");
     const i = idOf(bytes);
-    if (this.member(i)) return i;
+    this.#insert(i, bytes);
+    return i;
+  }
+
+  /**
+   * Add an event that we kept with its ID, like `insert`. We don't work out
+   * the ID again: hashing every kept event makes loading them slow.
+   */
+  restore(i: EventId, bytes: Uint8Array): void {
+    if (bytes.length > MAX_EVENT) throw new DecodeError("Event too long");
+    this.#insert(i, bytes);
+  }
+
+  #insert(i: EventId, bytes: Uint8Array): void {
+    if (this.member(i)) return;
     const event = decodeEvent(bytes);
     const known = event.parents.flatMap((p) => this.lookup(p)?.rank ?? []);
     if (!rankFits(event, known)) throw new DecodeError("Rank doesn't follow its parents'");
     this.#add(i, event, bytes);
-    return i;
   }
 
   /** Create an event after all current graph heads. */
@@ -172,7 +185,6 @@ export class EventStore {
     const complete = [...(this.#waiting.get(i) ?? [])].filter((c) =>
       (this.lookup(c)?.parents ?? []).every((p) => p === i || this.member(p))
     );
-    const kept = this.headsOf(graph).filter((h) => !event.parents.includes(h));
 
     this.#events.set(i, { event, bytes });
     let ids = this.#graphs.get(graph);
@@ -181,7 +193,10 @@ export class EventStore {
       this.#graphs.set(graph, ids);
     }
     ids.push(i);
-    this.#heads.set(graph, refs.has(i) ? kept : [...kept, i]);
+    const heads = this.#heads.get(graph) ?? new Set<EventId>();
+    for (const p of event.parents) heads.delete(p);
+    if (!refs.has(i)) heads.add(i);
+    this.#heads.set(graph, heads);
     for (const p of event.parents) addTo(this.#referenced, graph, p);
     this.#waiting.delete(i);
     for (const p of absent) addTo(this.#waiting, p, i);

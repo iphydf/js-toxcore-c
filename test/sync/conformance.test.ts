@@ -165,6 +165,7 @@ const VALUE_FIELDS: Record<Exclude<Value["type"], "unknown">, string> = {
   callRelay: "relays",
   selfKey: "pk",
   avatar: "blob",
+  lastOnline: "time",
 };
 
 function valueOf(v: Json): Value {
@@ -280,6 +281,8 @@ const CONTENT_FIELDS: Record<Exclude<Content["type"], "unknown">, string[]> = {
   joinChat: ["chatId", "password"],
   inviteToChat: ["chat", "friend"],
   chatJoined: ["intent", "chat"],
+  pushEndpoint: ["device", "url", "key", "auth"],
+  deviceInfo: ["device", "app", "host", "os"],
 };
 
 /** The kinds that JSON names differently. */
@@ -287,20 +290,21 @@ const JSON_NAMES: Record<string, string> = { callStarted: "call", wish: "want" }
 const TYPE_NAMES = Object.fromEntries(Object.entries(JSON_NAMES).map(([t, j]) => [j, t]));
 
 /** Content fields that hold bytes. JSON has them in hex. */
-const BYTES: Partial<Record<Content["type"], string>> = {
-  received: "message",
-  send: "message",
-  receivedPrivately: "message",
-  sendPrivately: "message",
-  file: "fileId",
-  chatInvite: "invite",
-  joinChat: "chatId",
+const BYTES: Partial<Record<Content["type"], readonly string[]>> = {
+  received: ["message"],
+  send: ["message"],
+  receivedPrivately: ["message"],
+  sendPrivately: ["message"],
+  file: ["fileId"],
+  chatInvite: ["invite"],
+  joinChat: ["chatId"],
+  pushEndpoint: ["key", "auth"],
 };
 const CHATS = new Set(["chat", "into"]);
 
 function fieldOf(type: string, field: string, v: Json): unknown {
   if (v === null) return null;
-  if (BYTES[type as Content["type"]] === field) return bytes(v);
+  if (BYTES[type as Content["type"]]?.includes(field)) return bytes(v);
   if (CHATS.has(field)) return chatOf(v);
   switch (field) {
     case "subject":
@@ -534,6 +538,17 @@ function stateJson(s: AccountState): Json {
       }))
     ),
     devices: sorted([...s.devices].map(([pk, name]) => ({ pk, name }))),
+    push_endpoints: sorted(
+      [...s.pushEndpoints].map(([device, p]) => ({
+        device,
+        url: p.url,
+        key: hex(p.key),
+        auth: hex(p.auth),
+      }))
+    ),
+    device_infos: sorted(
+      [...s.deviceInfos].map(([device, i]) => ({ device, app: i.app, host: i.host, os: i.os }))
+    ),
     chats_joined: sorted(
       [...s.chats].map(([intent, c]) => ({ intent, chat: c === null ? null : chatJson(c) }))
     ),

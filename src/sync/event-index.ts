@@ -28,7 +28,7 @@ export interface Added {
  */
 export class Index {
   readonly #indexed = new Map<EventId, { graph: GraphId; rank: number }>();
-  readonly #heads = new Map<GraphId, EventId[]>();
+  readonly #heads = new Map<GraphId, Set<EventId>>();
 
   /** The events waiting for each missing parent. */
   readonly #waiting = new Map<EventId, Set<EventId>>();
@@ -101,10 +101,12 @@ export class Index {
     // If an event of this graph came first and has this one as a parent, this
     // one isn't a head.
     const referenced = children.some((c) => this.#indexed.get(c)?.graph === graph);
-    const kept = this.headsOf(graph).filter((h) => !parents.includes(h));
 
     this.#indexed.set(id, { graph, rank });
-    this.#heads.set(graph, referenced ? kept : [...kept, id]);
+    const heads = this.#heads.get(graph) ?? new Set<EventId>();
+    for (const p of parents) heads.delete(p);
+    if (!referenced) heads.add(id);
+    this.#heads.set(graph, heads);
     this.#waiting.delete(id);
     for (const p of absent) {
       let waiting = this.#waiting.get(p);
