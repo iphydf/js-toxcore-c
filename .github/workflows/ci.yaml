@@ -38,3 +38,11 @@ jobs:
       - run: npm run check
       - run: npm test
       - run: npm run build
+      # The client takes the binding built above.
+      - run: npm install --global bun@1.4.4
+      - name: Check and test the client
+        working-directory: apps/client
+        run: |
+          bun install --frozen-lockfile
+          bun run check
+          bun run test

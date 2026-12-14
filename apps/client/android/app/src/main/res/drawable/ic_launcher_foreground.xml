@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Tox padlock, with a shield cut out of it. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group
+        android:pivotX="128"
+        android:pivotY="128"
+        android:scaleX="0.196875"
+        android:scaleY="0.196875"
+        android:translateX="-74"
+        android:translateY="-75.5">
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:fillType="evenOdd"
+            android:pathData="M128.06 -0.25C159.08 -0.25 190.08 20.5 190.03 62L190 92H205C222.93 91.42 235 104.06 235 122V226C235 244.02 222.98 256.56 205 256.5L51 256C32.94 255.94 21 244.08 21 226V122C21 104.35 32.06 92 50 92H66V62C66 20.5 97.04 -0.25 128.06 -0.25ZM84 134L92 210L128 224L164 210L172 134ZM128 25C106.94 25 92 41.2 92 60C92 78.8 107 94 136 91C135 99 133 102 128 110C156 100 164 80.47 164 60C164 40.48 149.06 25 128 25Z" />
+    </group>
+</vector>

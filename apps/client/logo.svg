@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400" viewBox="0 0 400 400">
+  <!-- Full-bleed for Android's adaptive icons, which show only the middle
+       two thirds, in the launcher's shape. -->
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#E8B90C"/>
+      <stop offset="1" stop-color="#A87A00"/>
+    </linearGradient>
+  </defs>
+  <rect width="400" height="400" fill="url(#bg)"/>
+  <!-- The Tox padlock, with a shield cut out of it. -->
+  <path transform="translate(200 194.44) scale(0.72917) translate(-128 -128)" fill="#fff"
+    d="M128.06 -0.25C159.08 -0.25 190.08 20.5 190.03 62L190 92H205C222.93 91.42 235 104.06 235 122V226C235 244.02 222.98 256.56 205 256.5L51 256C32.94 255.94 21 244.08 21 226V122C21 104.35 32.06 92 50 92H66V62C66 20.5 97.04 -0.25 128.06 -0.25ZM84 134L92 210L128 224L164 210L172 134ZM128 25C106.94 25 92 41.2 92 60C92 78.8 107 94 136 91C135 99 133 102 128 110C156 100 164 80.47 164 60C164 40.48 149.06 25 128 25Z"/>
+</svg>
