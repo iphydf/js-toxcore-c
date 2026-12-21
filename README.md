@@ -36,8 +36,10 @@ import { PairingLink, Replica } from "js-toxcore-c/sync";
 
 The bindings are a Node-API addon written in C, with the API in TypeScript on
 top. `npm install` builds the addon with node-gyp, which finds toxcore with
-`pkg-config`. Node 24 runs the TypeScript sources as they are, so the tests need
-no build step:
+`pkg-config`. It needs the toxcore API of the `array-params` branch of
+[iphydf/c-toxcore](https://github.com/iphydf/c-toxcore/tree/array-params),
+which isn't in TokTok's c-toxcore yet. Node 24 runs the TypeScript sources as
+they are, so the tests need no build step:
 
 ```sh
 npm install
