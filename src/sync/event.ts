@@ -215,8 +215,37 @@ export type Content =
   | { readonly type: "inviteToChat"; readonly chat: ChatId; readonly friend: PublicKey }
   /** The result of a `newChat` or `joinChat`. `chat` is null if Tox refused. */
   | { readonly type: "chatJoined"; readonly intent: EventId; readonly chat: ChatId | null }
+  /** The Web Push endpoint of `device`, or none if `url` is empty. */
+  | {
+      readonly type: "pushEndpoint";
+      readonly device: PublicKey;
+      readonly url: string;
+      readonly key: Uint8Array;
+      readonly auth: Uint8Array;
+    }
+  /**
+   * Describes `device`: the client `app`, the `host` (device name of a phone,
+   * host name of a computer), the `os` and the `accounts` the client holds.
+   */
+  | {
+      readonly type: "deviceInfo";
+      readonly device: PublicKey;
+      readonly app: string;
+      readonly host: string;
+      readonly os: string;
+      readonly accounts: readonly HeldAccount[];
+    }
   /** Content from a newer version. We store such content and pass it on, but don't understand it. */
   | { readonly type: "unknown"; readonly tag: number };
+
+/** An account that a client holds. */
+export interface HeldAccount {
+  /** The key of the account's home. */
+  readonly account: PublicKey;
+  readonly name: string;
+  /** Whether the client is that home. */
+  readonly home: boolean;
+}
 
 type Known = Exclude<Content["type"], "unknown">;
 
@@ -259,6 +288,8 @@ export const TAGS: { readonly [T in Known]: number } = {
   joinChat: 80,
   inviteToChat: 81,
   chatJoined: 82,
+  pushEndpoint: 83,
+  deviceInfo: 84,
 };
 
 const TYPES = new Map(Object.entries(TAGS).map(([t, n]) => [n, t as Known]));
@@ -393,6 +424,20 @@ function payload(c: Content): Uint8Array {
       return fields(encodeChat(c.chat), key(c.friend));
     case "chatJoined":
       return fields(key(c.intent), MsgPack.optOf(c.chat, encodeChat));
+    case "pushEndpoint":
+      return fields(key(c.device), MsgPack.str(c.url), MsgPack.bin(c.key), MsgPack.bin(c.auth));
+    case "deviceInfo":
+      return fields(
+        key(c.device),
+        MsgPack.str(c.app),
+        MsgPack.str(c.host),
+        MsgPack.str(c.os),
+        MsgPack.array(
+          ...c.accounts.map((a) =>
+            fields(key(a.account), MsgPack.str(a.name), MsgPack.bool(a.home))
+          )
+        )
+      );
     case "unknown":
       throw new Error("Unknown content is not written");
   }
@@ -616,6 +661,31 @@ function knownContent(f: Fields, tag: number): Content | undefined {
       return f.struct((g) => ({ type, chat: g.field(readChat), friend: g.field(aPublicKey) }));
     case "chatJoined":
       return f.struct((g) => ({ type, intent: g.field(anEventId), chat: g.optional(readChat) }));
+    case "pushEndpoint":
+      return f.struct((g) => ({
+        type,
+        device: g.field(aPublicKey),
+        url: g.field(aString),
+        key: g.field((r) => r.bin()),
+        auth: g.field((r) => r.bin()),
+      }));
+    case "deviceInfo":
+      return f.struct((g) => ({
+        type,
+        device: g.field(aPublicKey),
+        app: g.field(aString),
+        host: g.field(aString),
+        os: g.field(aString),
+        accounts: g.field((x) =>
+          x.list((r) =>
+            r.tuple((h) => ({
+              account: h.field(aPublicKey),
+              name: h.field(aString),
+              home: h.field(aBool),
+            }))
+          )
+        ),
+      }));
   }
 }
 
@@ -666,4 +736,14 @@ export function decodeEvent(bytes: Uint8Array): Event {
       });
     })
   );
+}
+
+/** Decode an event like `decodeEvent`, but return the error instead of throwing it. */
+export function tryDecodeEvent(bytes: Uint8Array): Event | MsgPack.DecodeError {
+  try {
+    return decodeEvent(bytes);
+  } catch (e) {
+    if (e instanceof MsgPack.DecodeError) return e;
+    throw e;
+  }
 }

@@ -134,6 +134,8 @@ export type Value =
   /** Local public key for this group. */
   | { readonly type: "selfKey"; readonly pk: PublicKey }
   | { readonly type: "avatar"; readonly blob: BlobId | null }
+  /** When a friend was last online, in ms since the epoch. Only while they're not online. */
+  | { readonly type: "lastOnline"; readonly time: number }
   /** Unrecognised value from a newer protocol version or unknown Tox enum. */
   | { readonly type: "unknown"; readonly kind: number };
 
@@ -158,6 +160,7 @@ const VALUE_KINDS = [
   "callRelay",
   "selfKey",
   "avatar",
+  "lastOnline",
 ] as const satisfies readonly Value["type"][];
 
 export function valueKind(v: Value): number {
@@ -218,6 +221,8 @@ export function encodeValue(v: Value): Uint8Array {
         return MsgPack.bin(bytesOf(v.pk));
       case "avatar":
         return MsgPack.optOf(v.blob, (b) => MsgPack.bin(bytesOf(b)));
+      case "lastOnline":
+        return MsgPack.uint(v.time);
       case "unknown":
         throw new Error("Unknown values are not written");
     }
@@ -289,6 +294,8 @@ function readKnownValue(f: Fields, kind: number): Value | undefined {
       return { type: "selfKey", pk: publicKey(f.field((r) => r.key())) };
     case "avatar":
       return { type: "avatar", blob: f.optional((r) => blobId(r.key())) };
+    case "lastOnline":
+      return { type: "lastOnline", time: f.field((r) => r.uint()) };
     default:
       return undefined;
   }
@@ -360,6 +367,7 @@ export function isKept(s: Subject, v: Value): boolean {
     case "present":
     case "call":
     case "callRelay":
+    case "lastOnline":
       return false;
     case "status":
       return s.type !== "friend";

@@ -173,24 +173,15 @@ export class Replica {
         came.push(held);
         continue;
       }
-      let added: Added | null;
-      try {
-        added = this.index.insert(bytes);
-      } catch (e) {
-        if (e instanceof DecodeError) continue;
-        throw e;
-      }
-      if (added === null) continue;
+      // Skip events we can't read.
+      const added = this.index.insert(bytes);
+      if (added === null || added instanceof DecodeError) continue;
       came.push(added.event.graph);
       grew.add(added.event.graph);
     }
     if (this.kept !== null) {
       for (const bytes of events) {
-        try {
-          this.kept.insert(bytes);
-        } catch (e) {
-          if (!(e instanceof DecodeError)) throw e;
-        }
+        this.kept.insert(bytes);
       }
     }
     const ended = new Set(events.map(idOf));

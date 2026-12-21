@@ -1,4 +1,4 @@
-import { decodeEvent, encodeEvent } from "./event.ts";
+import { encodeEvent, tryDecodeEvent } from "./event.ts";
 import type { Content, Event } from "./event.ts";
 import { idOf } from "./ids.ts";
 import type { EventId, GraphId, PublicKey } from "./ids.ts";
@@ -28,7 +28,7 @@ export interface Added {
  */
 export class Index {
   readonly #indexed = new Map<EventId, { graph: GraphId; rank: number }>();
-  readonly #heads = new Map<GraphId, EventId[]>();
+  readonly #heads = new Map<GraphId, Set<EventId>>();
 
   /** The events waiting for each missing parent. */
   readonly #waiting = new Map<EventId, Set<EventId>>();
@@ -47,21 +47,22 @@ export class Index {
 
   /**
    * Add an event from its bytes. If the index already has it, return null.
-   * Otherwise, return the decoded event for the caller to keep. Throws if it
-   * isn't an event.
+   * Otherwise, return the decoded event for the caller to keep, or the error
+   * if it isn't an event we can add.
    */
-  insert(bytes: Uint8Array): Added | null {
-    if (bytes.length > MAX_EVENT) throw new DecodeError("Event too long");
+  insert(bytes: Uint8Array): Added | null | DecodeError {
+    if (bytes.length > MAX_EVENT) return new DecodeError("Event too long");
     const id = idOf(bytes);
     if (this.member(id)) return null;
-    const event = decodeEvent(bytes);
+    const event = tryDecodeEvent(bytes);
+    if (event instanceof DecodeError) return event;
     if (
       !rankFits(
         event,
         event.parents.flatMap((p) => this.rankOf(p) ?? [])
       )
     ) {
-      throw new DecodeError("Rank doesn't follow its parents'");
+      return new DecodeError("Rank doesn't follow its parents'");
     }
     this.add(id, event.graph, event.rank, event.parents, bytes.length);
     const added = { id, event, bytes };
@@ -101,10 +102,12 @@ export class Index {
     // If an event of this graph came first and has this one as a parent, this
     // one isn't a head.
     const referenced = children.some((c) => this.#indexed.get(c)?.graph === graph);
-    const kept = this.headsOf(graph).filter((h) => !parents.includes(h));
 
     this.#indexed.set(id, { graph, rank });
-    this.#heads.set(graph, referenced ? kept : [...kept, id]);
+    const heads = this.#heads.get(graph) ?? new Set<EventId>();
+    for (const p of parents) heads.delete(p);
+    if (!referenced) heads.add(id);
+    this.#heads.set(graph, heads);
     this.#waiting.delete(id);
     for (const p of absent) {
       let waiting = this.#waiting.get(p);
