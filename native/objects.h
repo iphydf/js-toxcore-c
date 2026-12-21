@@ -9,8 +9,8 @@
 #include <tox/toxav.h>
 
 #include <functional>
+#include <optional>
 
-#include "keys.h"
 #include "types.h"
 
 namespace js {
@@ -30,7 +30,6 @@ struct Tox {
     /** Log messages are passed to JavaScript at the end of the call. */
     std::vector<Log_Message> logs;
     std::weak_ptr<ToxAV> av;
-    Event_Keys keys;
     /* C++ destroys the last member first. `tox_kill` can still write to `logs`. */
     Owned<tox_kill> ptr;
 
@@ -74,14 +73,75 @@ struct Object : Returned<Object<Name, Free>> {
     }
 };
 
+/** Call a C function. The result is empty if it fails. */
+template <auto F>
+auto try_c(auto... args) -> std::optional<typename Fn<F>::Return>
+{
+    if constexpr (Fn<F>::has_error) {
+        typename Fn<F>::Error error{};
+        const auto result = F(args..., &error);
+        return error == typename Fn<F>::Error{} ? std::optional(result) : std::nullopt;
+    } else {
+        return F(args...);
+    }
+}
+
+/** The key of an object in C, which is a number or a byte array. */
+template <class T>
+struct Key {
+    T value{};
+
+    Key() = default;
+    Key(T value)
+        : value(value)
+    {
+    }
+
+    template <auto Get>
+    static std::optional<Key> get(auto... args)
+    {
+        return try_c<Get>(args...);
+    }
+
+    bool operator==(const Key &) const = default;
+    static Key read(const Call &c, napi_value value)
+    {
+        return std::get<0>(Type<T>::read(c, value));
+    }
+    napi_value make(const Call &c) const { return Type<T>::make(c, value); }
+};
+
+template <std::size_t N>
+struct Key<Fixed<N>> {
+    std::array<std::uint8_t, N> value{};
+
+    Key() = default;
+    Key(const std::uint8_t *data) { std::copy_n(data, N, value.begin()); }
+
+    template <auto Get>
+    static std::optional<Key> get(auto... args)
+    {
+        Key key;
+        const bool found = try_c<Get>(args..., key.value.data()).value_or(false);
+        return found ? std::optional(key) : std::nullopt;
+    }
+
+    bool operator==(const Key &) const = default;
+    static Key read(const Call &c, napi_value value)
+    {
+        return std::get<0>(Fixed<N>::read(c, value));
+    }
+    napi_value make(const Call &c) const { return Fixed<N>::make(c, value.data()); }
+};
+
 /**
  * Something with a number in toxcore, such as a friend. Toxcore can give the
  * number to something else, so we also keep a key.
  */
 template <Literal Name, auto Get_Key, class C_Key, class Parent>
 struct Handle {
-    static_assert(C_Key::size == sizeof(Key));
     using Number = std::uint32_t;
+    using Key = js::Key<C_Key>;
 
     /** How many numbers toxcore needs to find this. A parent's number comes first. */
     static constexpr std::size_t depth = Parent::depth + 1;
@@ -91,31 +151,10 @@ struct Handle {
     static constexpr Number nothing = std::numeric_limits<Number>::max();
 
     /** Get the key that toxcore has for these numbers now. */
-    static std::optional<Key> find(const ::Tox *tox, const Numbers &numbers)
+    static std::optional<Key> find(::Tox *tox, const Numbers &numbers)
     {
         return std::apply(
-            [tox](auto... number) { return get_key<Get_Key>(tox, number...); }, numbers);
-    }
-
-    /** Get the key of a new object. */
-    static Key add(const Call &c, const Numbers &numbers)
-    {
-        if constexpr (depth == 2) {
-            return c.tox->keys.add<Get_Key>(c.tox->ptr.get(), numbers[0], numbers[1]);
-        } else {
-            return find(c.tox->ptr.get(), numbers).value_or(Key());
-        }
-    }
-
-    /** Get the key at the time of the current event. */
-    static Key find_in_event(const Call &c, const Numbers &numbers)
-    {
-        if constexpr (depth == 2) {
-            return c.tox->keys.find<Get_Key>(c.tox->ptr.get(), numbers[0], numbers[1])
-                .value_or(Key());
-        } else {
-            return find(c.tox->ptr.get(), numbers).value_or(Key());
-        }
+            [tox](auto... number) { return Key::template get<Get_Key>(tox, number...); }, numbers);
     }
 
     static Numbers read(Call &c, napi_value object)
@@ -139,10 +178,9 @@ struct Handle {
         }
 
         std::tie(numbers.back()) = Type<Number>::read(c, get<napi_get_element>(c.env, parts, 1U));
-        const auto [data] = C_Key::read(c, get<napi_get_element>(c.env, parts, 2U));
-        const auto key = find(alive(c, *c.tox), numbers);
+        const Key key = Key::read(c, get<napi_get_element>(c.env, parts, 2U));
 
-        if (!found || !key || !std::ranges::equal(*key, std::span(data, C_Key::size))) {
+        if (!found || find(alive(c, *c.tox), numbers) != key) {
             numbers.back() = nothing;
         }
 
@@ -151,8 +189,7 @@ struct Handle {
 
     static napi_value make(const Call &c, napi_value parent, Number number, const Key &key)
     {
-        return construct(
-            c.env, Name, parent, Type<Number>::make(c, number), C_Key::make(c, key.data()));
+        return construct(c.env, Name, parent, Type<Number>::make(c, number), key.make(c));
     }
 };
 

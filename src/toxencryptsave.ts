@@ -5,9 +5,9 @@ import addon from "#addon";
 import type { Bytes } from "./bytes.ts";
 import { ToxError } from "./error.ts";
 
-export const PASS_ENCRYPTION_EXTRA_LENGTH: number = addon.PASS_ENCRYPTION_EXTRA_LENGTH;
-export const PASS_KEY_LENGTH: number = addon.PASS_KEY_LENGTH;
-export const PASS_SALT_LENGTH: number = addon.PASS_SALT_LENGTH;
+export const PASS_ENCRYPTION_EXTRA_SIZE: number = addon.PASS_ENCRYPTION_EXTRA_SIZE;
+export const PASS_KEY_SIZE: number = addon.PASS_KEY_SIZE;
+export const PASS_SALT_SIZE: number = addon.PASS_SALT_SIZE;
 
 export class DecryptionError extends ToxError<
   "NULL" | "INVALID_LENGTH" | "BAD_FORMAT" | "KEY_DERIVATION_FAILED" | "FAILED"
@@ -31,14 +31,14 @@ export function passDecrypt(ciphertext: Bytes, passphrase: Bytes): Uint8Array {
 
 /** @throws {GetSaltError} */
 export function getSalt(ciphertext: Uint8Array): Uint8Array {
-  if (ciphertext.length < PASS_ENCRYPTION_EXTRA_LENGTH) {
+  if (ciphertext.length < PASS_ENCRYPTION_EXTRA_SIZE) {
     throw new GetSaltError("BAD_FORMAT", "tox_get_salt");
   }
   return addon.tox_get_salt(ciphertext);
 }
 
 export function isDataEncrypted(data: Uint8Array): boolean {
-  if (data.length < PASS_ENCRYPTION_EXTRA_LENGTH) {
+  if (data.length < PASS_ENCRYPTION_EXTRA_SIZE) {
     return false;
   }
   return addon.tox_is_data_encrypted(data);

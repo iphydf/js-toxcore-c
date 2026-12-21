@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { FileControlError, FileKind, Tox, type File } from "../src/index.ts";
+import { FileControlError, FileGetError, FileKind, Tox, type File } from "../src/index.ts";
 import { befriend, options, run } from "./util.ts";
 
 const text = new TextEncoder();
@@ -53,7 +53,7 @@ test("a cancelled file's event still names the file", async () => {
     }
   });
   assert.ok(cancelled);
-  assert.deepEqual(cancelled.fileId, sent.fileId);
+  assert.equal(cancelled.serial, sent.serial);
   assert.equal(cancelled.exists, false);
   assert.throws(
     () => cancelled?.control("RESUME"),
@@ -86,10 +86,14 @@ test("a cancelled file isn't mixed up with the next one", async () => {
     if (tox === bob && event.type === "FILE_RECV_CONTROL") {
       cancelled = event.file;
     } else if (tox === bob && event.type === "FILE_RECV") {
-      assert.deepEqual(cancelled?.fileId, first?.fileId);
+      assert.equal(cancelled?.serial, first?.serial);
       assert.equal(cancelled?.number, event.file.number);
-      assert.equal(cancelled?.exists, false);
+      assert.notEqual(event.file.serial, first?.serial);
       assert.deepEqual(event.file.fileId, hash);
+      assert.throws(
+        () => cancelled?.fileId,
+        (err) => err instanceof FileGetError && err.code === "NOT_FOUND"
+      );
       return true;
     }
   });

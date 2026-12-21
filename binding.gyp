@@ -6,7 +6,6 @@
         "native/addon.cc",
         "native/bind.cc",
         "native/call.cc",
-        "native/keys.cc",
         "native/objects.cc",
         "native/tox.cc",
         "native/toxav.cc",

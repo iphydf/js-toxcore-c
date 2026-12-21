@@ -12,13 +12,13 @@ export const FileKind = { DATA: 0, AVATAR: 1, STICKER: 2, SHA1: 3, SHA256: 4 } a
 
 export const FILE_SIZE_UNKNOWN = 2n ** 64n - 1n;
 
-export class File extends Handle<Friend, Uint8Array> {
+export class File extends Handle<Friend, bigint> {
   get friend(): Friend {
     return parentOf(this);
   }
 
-  get fileId(): Uint8Array {
-    return keyOf(this).slice();
+  get serial(): bigint {
+    return keyOf(this);
   }
 
   get exists(): boolean {
@@ -33,6 +33,11 @@ export class File extends Handle<Friend, Uint8Array> {
   /** @throws {FileSeekError} */
   seek(position: bigint): void {
     addon.tox_file_seek(this, position);
+  }
+
+  /** @throws {FileGetError} */
+  get fileId(): Uint8Array {
+    return addon.tox_file_get_file_id(this);
   }
 
   /** @throws {FileSendChunkError} */

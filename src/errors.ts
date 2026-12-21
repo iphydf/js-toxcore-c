@@ -13,7 +13,7 @@ export class ConferenceDeleteError extends ToxError<"CONFERENCE_NOT_FOUND"> {}
 export class ConferenceGetTypeError extends ToxError<"CONFERENCE_NOT_FOUND"> {}
 
 export class ConferenceInviteError extends ToxError<
-  "CONFERENCE_NOT_FOUND" | "FAIL_SEND" | "NO_CONNECTION"
+  "CONFERENCE_NOT_FOUND" | "FAIL_SEND" | "NO_CONNECTION" | "FRIEND_NOT_FOUND"
 > {}
 
 export class ConferenceJoinError extends ToxError<
@@ -29,7 +29,7 @@ export class ConferenceJoinError extends ToxError<
 export class ConferenceNewError extends ToxError<"INIT"> {}
 
 export class ConferencePeerQueryError extends ToxError<
-  "CONFERENCE_NOT_FOUND" | "PEER_NOT_FOUND" | "NO_CONNECTION"
+  "CONFERENCE_NOT_FOUND" | "PEER_NOT_FOUND" | "NO_CONNECTION" | "TOO_SMALL"
 > {}
 
 export class ConferenceSendMessageError extends ToxError<
@@ -39,7 +39,7 @@ export class ConferenceSendMessageError extends ToxError<
 export class ConferenceSetMaxOfflineError extends ToxError<"CONFERENCE_NOT_FOUND"> {}
 
 export class ConferenceTitleError extends ToxError<
-  "CONFERENCE_NOT_FOUND" | "INVALID_LENGTH" | "FAIL_SEND"
+  "CONFERENCE_NOT_FOUND" | "INVALID_LENGTH" | "FAIL_SEND" | "TOO_SMALL"
 > {}
 
 export class EventsIterateError extends ToxError<"MALLOC"> {}
@@ -105,7 +105,7 @@ export class FriendGetLastOnlineError extends ToxError<"FRIEND_NOT_FOUND"> {}
 
 export class FriendGetPublicKeyError extends ToxError<"FRIEND_NOT_FOUND"> {}
 
-export class FriendQueryError extends ToxError<"NULL" | "FRIEND_NOT_FOUND"> {}
+export class FriendQueryError extends ToxError<"TOO_SMALL" | "FRIEND_NOT_FOUND"> {}
 
 export class FriendSendMessageError extends ToxError<
   "NULL" | "FRIEND_NOT_FOUND" | "FRIEND_NOT_CONNECTED" | "SENDQ" | "TOO_LONG" | "EMPTY"
@@ -146,13 +146,15 @@ export class GroupLeaveError extends ToxError<"GROUP_NOT_FOUND" | "TOO_LONG" | "
 
 export class GroupNewError extends ToxError<"TOO_LONG" | "EMPTY" | "INIT" | "STATE" | "ANNOUNCE"> {}
 
-export class GroupPeerQueryError extends ToxError<"GROUP_NOT_FOUND" | "PEER_NOT_FOUND"> {}
+export class GroupPeerQueryError extends ToxError<
+  "GROUP_NOT_FOUND" | "PEER_NOT_FOUND" | "TOO_SMALL"
+> {}
 
 export class GroupSelfNameSetError extends ToxError<
   "GROUP_NOT_FOUND" | "TOO_LONG" | "INVALID" | "FAIL_SEND"
 > {}
 
-export class GroupSelfQueryError extends ToxError<"GROUP_NOT_FOUND"> {}
+export class GroupSelfQueryError extends ToxError<"GROUP_NOT_FOUND" | "TOO_SMALL"> {}
 
 export class GroupSelfStatusSetError extends ToxError<"GROUP_NOT_FOUND" | "FAIL_SEND"> {}
 
@@ -211,7 +213,7 @@ export class GroupSetVoiceStateError extends ToxError<
   "GROUP_NOT_FOUND" | "PERMISSIONS" | "FAIL_SET" | "FAIL_SEND" | "DISCONNECTED"
 > {}
 
-export class GroupStateQueryError extends ToxError<"GROUP_NOT_FOUND"> {}
+export class GroupStateQueryError extends ToxError<"GROUP_NOT_FOUND" | "TOO_SMALL"> {}
 
 export class GroupTopicSetError extends ToxError<
   "GROUP_NOT_FOUND" | "TOO_LONG" | "PERMISSIONS" | "FAIL_CREATE" | "FAIL_SEND" | "DISCONNECTED"

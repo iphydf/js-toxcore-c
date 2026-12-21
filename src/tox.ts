@@ -14,13 +14,15 @@ import type { ToxOptions } from "./options.ts";
 
 export type Connection = "NONE" | "TCP" | "UDP";
 
+export type HandshakeMode = "NOISE_AND_LEGACY" | "NOISE_ONLY" | "LEGACY_ONLY";
+
 export type LogLevel = "TRACE" | "DEBUG" | "INFO" | "WARNING" | "ERROR";
 
 export type MessageType = "NORMAL" | "ACTION";
 
-export type ProxyType = "NONE" | "HTTP" | "SOCKS5";
+export type OptionsProxyType = "NONE" | "HTTP" | "SOCKS5";
 
-export type SavedataType = "NONE" | "TOX_SAVE" | "SECRET_KEY";
+export type OptionsSavedataType = "NONE" | "TOX_SAVE" | "SECRET_KEY";
 
 export type UserStatus = "NONE" | "AWAY" | "BUSY";
 
@@ -48,13 +50,13 @@ export class Tox extends Instance<ToxEvent> {
   }
 
   /** @throws {BootstrapError} */
-  bootstrap(host: string, port: number, publicKey: Uint8Array): void {
-    addon.tox_bootstrap(this, host, port, publicKey);
+  bootstrap(host: string, port: number, dhtId: Uint8Array): void {
+    addon.tox_bootstrap(this, host, port, dhtId);
   }
 
   /** @throws {BootstrapError} */
-  addTcpRelay(host: string, port: number, publicKey: Uint8Array): void {
-    addon.tox_add_tcp_relay(this, host, port, publicKey);
+  addTcpRelay(host: string, port: number, dhtId: Uint8Array): void {
+    addon.tox_add_tcp_relay(this, host, port, dhtId);
   }
 
   get iterationInterval(): number {

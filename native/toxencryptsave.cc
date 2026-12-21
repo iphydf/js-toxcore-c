@@ -13,35 +13,34 @@ namespace js {
 using Pass_Key = Object<"PassKey", tox_pass_key_free>;
 
 constexpr auto tox_pass_encrypt_ciphertext_size = [](auto, auto plaintext_len, auto...) {
-    return plaintext_len + TOX_PASS_ENCRYPTION_EXTRA_LENGTH;
+    return plaintext_len + TOX_PASS_ENCRYPTION_EXTRA_SIZE;
 };
 constexpr auto tox_pass_decrypt_plaintext_size = [](auto, auto ciphertext_len, auto...) {
-    return ciphertext_len - TOX_PASS_ENCRYPTION_EXTRA_LENGTH;
+    return ciphertext_len - TOX_PASS_ENCRYPTION_EXTRA_SIZE;
 };
-constexpr auto tox_pass_key_encrypt_ciphertext_size = [](auto, auto, auto plaintext_len) {
-    return plaintext_len + TOX_PASS_ENCRYPTION_EXTRA_LENGTH;
-};
+constexpr auto tox_pass_key_encrypt_ciphertext_size
+    = [](auto, auto, auto plaintext_len) { return plaintext_len + TOX_PASS_ENCRYPTION_EXTRA_SIZE; };
 constexpr auto tox_pass_key_decrypt_plaintext_size = [](auto, auto, auto ciphertext_len) {
-    return ciphertext_len - TOX_PASS_ENCRYPTION_EXTRA_LENGTH;
+    return ciphertext_len - TOX_PASS_ENCRYPTION_EXTRA_SIZE;
 };
 
 constexpr Function functions[] = {
     bind<tox_pass_encrypt, Buffer<tox_pass_encrypt_ciphertext_size>(Bytes, Bytes)>,
     bind<tox_pass_decrypt, Buffer<tox_pass_decrypt_plaintext_size>(Bytes, Bytes)>,
     bind<tox_pass_key_derive, Pass_Key(Bytes)>,
-    bind<tox_pass_key_derive_with_salt, Pass_Key(Bytes, Fixed<TOX_PASS_SALT_LENGTH>)>,
+    bind<tox_pass_key_derive_with_salt, Pass_Key(Bytes, Fixed<TOX_PASS_SALT_SIZE>)>,
     bind<tox_get_salt,
-        Fixed<TOX_PASS_SALT_LENGTH>(Sized_Array<std::uint8_t, TOX_PASS_ENCRYPTION_EXTRA_LENGTH>)>,
-    bind<tox_is_data_encrypted, bool(Sized_Array<std::uint8_t, TOX_PASS_ENCRYPTION_EXTRA_LENGTH>)>,
+        Fixed<TOX_PASS_SALT_SIZE>(Sized_Array<std::uint8_t, TOX_PASS_ENCRYPTION_EXTRA_SIZE>)>,
+    bind<tox_is_data_encrypted, bool(Sized_Array<std::uint8_t, TOX_PASS_ENCRYPTION_EXTRA_SIZE>)>,
     bind<tox_pass_key_encrypt, Buffer<tox_pass_key_encrypt_ciphertext_size>(Pass_Key, Bytes)>,
     bind<tox_pass_key_decrypt, Buffer<tox_pass_key_decrypt_plaintext_size>(Pass_Key, Bytes)>,
     dispose<Pass_Key, tox_pass_key_free>,
 };
 
 constexpr Constant constants[] = {
-    {"PASS_ENCRYPTION_EXTRA_LENGTH", TOX_PASS_ENCRYPTION_EXTRA_LENGTH},
-    {"PASS_KEY_LENGTH", TOX_PASS_KEY_LENGTH},
-    {"PASS_SALT_LENGTH", TOX_PASS_SALT_LENGTH},
+    {"PASS_ENCRYPTION_EXTRA_SIZE", TOX_PASS_ENCRYPTION_EXTRA_SIZE},
+    {"PASS_KEY_SIZE", TOX_PASS_KEY_SIZE},
+    {"PASS_SALT_SIZE", TOX_PASS_SALT_SIZE},
 };
 
 const std::span<const Function> toxencryptsave_functions = functions;

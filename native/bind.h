@@ -187,7 +187,8 @@ struct New {
             ((numbers[I] = std::get<I + 1>(args)), ...);
         }(std::make_index_sequence<T::depth - 1>{});
         numbers.back() = apply_c<F>(c, args);
-        return T::make(c, c.args[0], numbers.back(), T::add(c, numbers));
+        return T::make(c, c.args[0], numbers.back(),
+            T::find(alive(c, *c.tox), numbers).value_or(typename T::Key()));
     }
 };
 
@@ -197,8 +198,8 @@ struct By_Number {
     template <auto F>
     static napi_value result(const Call &c, const auto &args)
     {
-        Key key;
-        apply_c<F>(c, std::tuple_cat(args, std::tuple{key.data()}));
+        typename T::Key key;
+        apply_c<F>(c, std::tuple_cat(args, std::tuple{key.value.data()}));
         return T::make(c, c.args[0], std::get<T::depth>(args), key);
     }
 };
@@ -215,7 +216,8 @@ struct List {
 
         for (const typename T::Number number : numbers) {
             append(c.env, list,
-                T::make(c, c.args[0], number, T::find(alive(c, *c.tox), {number}).value_or(Key())));
+                T::make(c, c.args[0], number,
+                    T::find(alive(c, *c.tox), {number}).value_or(typename T::Key())));
         }
 
         return list;
@@ -243,10 +245,7 @@ constexpr Option option = {Name, set_option<Set, T>};
 napi_value make_event(const Call &c, std::string_view type);
 
 /** Objects in the current event. Groups always come before peers. */
-struct Parents {
-    std::array<napi_value, 3> objects;
-    std::array<std::uint32_t, 2> numbers;
-};
+using Parents = std::array<napi_value, 3>;
 
 /** A property of an event. The getters read it from the C event. */
 template <Literal Name, class T, auto... Get>
@@ -254,11 +253,8 @@ struct Property {
     static napi_value make(const Call &c, const auto *event, Parents &parents)
     {
         if constexpr (requires { T::depth; }) {
-            parents.numbers[T::depth - 1] = (Get(event), ...);
-            typename T::Numbers numbers;
-            std::copy_n(parents.numbers.begin(), T::depth, numbers.begin());
-            return parents.objects[T::depth] = T::make(c, parents.objects[T::depth - 1],
-                       numbers.back(), T::find_in_event(c, numbers));
+            return std::get<T::depth>(parents)
+                = T::make(c, std::get<T::depth - 1>(parents), Get(event)...);
         } else {
             return Type<T>::make(c, Get(event)...);
         }
@@ -280,7 +276,7 @@ constexpr Event event = [](Call &c, const Tox_Event *given) -> napi_value {
     }
 
     const napi_value object = make_event(c, Name);
-    Parents parents = {{c.tox_object}, {}};
+    Parents parents = {c.tox_object};
     (Properties::set(c, object, event, parents), ...);
     return object;
 };
@@ -306,11 +302,12 @@ Kept<Name, T> keep(T value)
 template <class T>
 struct Found {
     typename T::Number number;
-    Key key;
+    typename T::Key key;
 
     Found(void *av, typename T::Number number)
         : number(number)
-        , key(T::find(static_cast<ToxAV *>(av)->tox->ptr.get(), {number}).value_or(Key()))
+        , key(T::find(static_cast<ToxAV *>(av)->tox->ptr.get(), {number})
+                  .value_or(typename T::Key()))
     {
     }
 

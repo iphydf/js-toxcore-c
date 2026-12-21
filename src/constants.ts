@@ -5,7 +5,7 @@ import addon from "#addon";
 export const ADDRESS_SIZE: number = addon.ADDRESS_SIZE;
 export const CONFERENCE_ID_SIZE: number = addon.CONFERENCE_ID_SIZE;
 export const DHT_ID_SIZE: number = addon.DHT_ID_SIZE;
-export const FILE_ID_LENGTH: number = addon.FILE_ID_LENGTH;
+export const FILE_ID_SIZE: number = addon.FILE_ID_SIZE;
 export const GROUP_CHAT_ID_SIZE: number = addon.GROUP_CHAT_ID_SIZE;
 export const GROUP_MAX_CUSTOM_LOSSLESS_PACKET_LENGTH: number =
   addon.GROUP_MAX_CUSTOM_LOSSLESS_PACKET_LENGTH;
@@ -14,11 +14,11 @@ export const GROUP_MAX_CUSTOM_LOSSY_PACKET_LENGTH: number =
 export const GROUP_MAX_GROUP_NAME_LENGTH: number = addon.GROUP_MAX_GROUP_NAME_LENGTH;
 export const GROUP_MAX_MESSAGE_LENGTH: number = addon.GROUP_MAX_MESSAGE_LENGTH;
 export const GROUP_MAX_PART_LENGTH: number = addon.GROUP_MAX_PART_LENGTH;
-export const GROUP_MAX_PASSWORD_SIZE: number = addon.GROUP_MAX_PASSWORD_SIZE;
+export const GROUP_MAX_PASSWORD_LENGTH: number = addon.GROUP_MAX_PASSWORD_LENGTH;
 export const GROUP_MAX_TOPIC_LENGTH: number = addon.GROUP_MAX_TOPIC_LENGTH;
 export const GROUP_PEER_PUBLIC_KEY_SIZE: number = addon.GROUP_PEER_PUBLIC_KEY_SIZE;
-export const HASH_LENGTH: number = addon.HASH_LENGTH;
-export const MAX_CUSTOM_PACKET_SIZE: number = addon.MAX_CUSTOM_PACKET_SIZE;
+export const HASH_SIZE: number = addon.HASH_SIZE;
+export const MAX_CUSTOM_PACKET_LENGTH: number = addon.MAX_CUSTOM_PACKET_LENGTH;
 export const MAX_FILENAME_LENGTH: number = addon.MAX_FILENAME_LENGTH;
 export const MAX_FRIEND_REQUEST_LENGTH: number = addon.MAX_FRIEND_REQUEST_LENGTH;
 export const MAX_HOSTNAME_LENGTH: number = addon.MAX_HOSTNAME_LENGTH;

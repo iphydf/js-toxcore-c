@@ -43,7 +43,7 @@ test("we can't invite a friend of another Tox", () => {
   const friendOfOther = other.friendAddNorequest(stranger.publicKey);
   assert.throws(
     () => tox.conferenceNew().invite(friendOfOther),
-    (err) => err instanceof ConferenceInviteError && err.code === "FAIL_SEND"
+    (err) => err instanceof ConferenceInviteError && err.code === "FRIEND_NOT_FOUND"
   );
 });
 

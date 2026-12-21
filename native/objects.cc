@@ -73,26 +73,19 @@ static napi_value js_tox_new(Call &c)
 static napi_value js_tox_events_iterate(Call &c)
 {
     Tox::use(c, c.arg(0));
-    ::Tox *const tox = alive(c, *c.tox);
-    Event_Keys &keys = c.tox->keys;
-    keys.before_iteration(tox);
     Tox_Err_Events_Iterate error{};
-    const Owned<tox_events_free> events(tox_events_iterate(tox, nullptr, &error));
+    const Owned<tox_events_free> events(tox_events_iterate(alive(c, *c.tox), nullptr, &error));
 
     if (error != TOX_ERR_EVENTS_ITERATE_OK) {
         throw_error(c, error);
     }
 
-    keys.after_iteration(tox, events.get());
     const napi_value list = get<napi_create_array>(c.env);
 
     for (std::uint32_t i = 0; i < tox_events_get_size(events.get()); ++i) {
-        const Tox_Event *const event = tox_events_get(events.get(), i);
-        keys.next(tox, event);
-
         for (const Event make : tox_events) {
-            if (const napi_value object = make(c, event)) {
-                append(c.env, list, object);
+            if (const napi_value event = make(c, tox_events_get(events.get(), i))) {
+                append(c.env, list, event);
             }
         }
     }
