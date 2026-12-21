@@ -52,32 +52,14 @@ export const PROTOCOL_VERSION = 1;
  */
 export const ACCOUNT_SYNC = 1n;
 
-/**
- * Feature bit in the `hello` of a home. Such a home answers device events that
- * it can't carry out with `refused`. Older homes drop these events, along with
- * every later event from that device.
- */
-export const REFUSALS = 2n;
-
 export const HELLO: SessionMessage = {
   type: "hello",
   version: PROTOCOL_VERSION,
   features: ACCOUNT_SYNC,
 };
 
-/** The `hello` that a home sends. */
-export const HOME_HELLO: SessionMessage = {
-  type: "hello",
-  version: PROTOCOL_VERSION,
-  features: ACCOUNT_SYNC | REFUSALS,
-};
-
 export function syncsAccounts(features: bigint): boolean {
   return (features & ACCOUNT_SYNC) !== 0n;
-}
-
-export function refuses(features: bigint): boolean {
-  return (features & REFUSALS) !== 0n;
 }
 
 const key = (k: string): Uint8Array => MsgPack.bin(bytesOf(k));
